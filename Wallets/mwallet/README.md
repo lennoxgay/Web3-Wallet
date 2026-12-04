@@ -1,10 +1,10 @@
+# mwallet
 
-Web3-Wallet
-In the project directory, you can run:
+Run this app from here:
 
-### `npm start`
+```bash
+npm install
+npm start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
+See the repository README for the backend and extension build.

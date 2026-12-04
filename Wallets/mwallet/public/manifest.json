@@ -9,5 +9,12 @@
   },
   "permissions": [
     "storage"
+  ],
+  "host_permissions": [
+    "https://ethereum-rpc.publicnode.com/*",
+    "https://ethereum-sepolia-rpc.publicnode.com/*",
+    "https://polygon-bor-rpc.publicnode.com/*",
+    "https://avalanche-c-chain-rpc.publicnode.com/*",
+    "http://localhost:3001/*"
   ]
 }

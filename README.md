@@ -1,41 +1,37 @@
-﻿# Web3-Wallet
+﻿# Web3 Wallet
 
-![wallet-flow](https://github.com/lennoxgay/Web3-Wallet/assets/7167730/0e11cbea-b5b4-423d-9417-15b93f020edb)
+Small Ethereum wallet UI. It creates or recovers a wallet from a seed phrase, then shows the native balance for Ethereum, Sepolia, Polygon, and Avalanche.
 
- 
+The wallet can send the chain's native coin. The seed phrase stays in this browser so it can sign: `chrome.storage.local` in the extension, and `sessionStorage` in the browser. Logout deletes it. Anyone who can open this browser profile can spend the funds, so use a wallet you can afford to lose.
 
-Available Scripts
-In the project directory, you can run:
+## Run the wallet
 
-npm i     installing npm run it in mwallet directory
-
+```bash
+cd Wallets/mwallet
+npm install
 npm start
-Runs the app in the development mode.
-Open http://localhost:3000 to view it in your browser.
+```
 
-The page will reload when you make changes.
-You may also see any lint errors in the console.
+Open http://localhost:3000.
 
-npm test
-Launches the test runner in the interactive watch mode.
-See the section about running tests for more information.
+## Optional token and NFT API
 
-npm run build
-Builds the app for production to the build folder.
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Native balances come from public RPCs and do not need a key. ERC-20 tokens and NFTs are loaded from the backend when a Moralis key is set.
 
-The build is minified and the filenames include the hashes.
-Your app is ready to be deployed!
+```bash
+cd Wallets/backend
+npm install
+copy .env.example .env
+```
 
-See the section about deployment for more information.
+Put your key in `.env` as `MORALIS_KEY`, then:
 
-npm run eject
-Note: this is a one-way operation. Once you eject, you can't go back!
+```bash
+npm start
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can eject at any time. This command will remove the single build dependency from your project.
+The API listens on port 3001. The React dev server proxies `/getTokens` to it. Without a key, the wallet still shows the native balance.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except eject will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Extension
 
-You don't have to ever use eject. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-Learn More
+`Wallets/mwallet/public/manifest.json` is a Chrome extension manifest. Build with `npm run build` inside `Wallets/mwallet`, then load the `build` folder as an unpacked extension.

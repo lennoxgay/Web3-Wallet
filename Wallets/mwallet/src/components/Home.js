@@ -15,7 +15,7 @@ function Home() {
       <h2>  </h2>
         <h4 className="h4"> Alternative Web3 Wallet</h4>
         <Button
-          onClick={() => navigate("/yourwallet")}
+          onClick={() => navigate("/create")}
           className="frontPageButton"
           type="primary"
         >
