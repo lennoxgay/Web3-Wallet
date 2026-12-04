@@ -3,7 +3,8 @@ const CHAIN_KEY = "mwallet.chain";
 const PHRASE_KEY = "mwallet.phrase";
 
 function localStore() {
-  return window.chrome?.storage?.local;
+  if (!window.chrome?.runtime?.id) return null;
+  return window.chrome.storage?.local || null;
 }
 
 function storageGet(key) {

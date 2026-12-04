@@ -36,6 +36,14 @@ npm start
 
 The API listens on port 3001. The React dev server proxies `/getTokens` to it. Without a key, the wallet still shows the native balance.
 
-## Extension
+## Chrome extension
 
-`Wallets/mwallet/public/manifest.json` is a Chrome extension manifest. Build with `npm run build` inside `Wallets/mwallet`, then load the `build` folder as an unpacked extension.
+The same app loads as an unpacked Manifest V3 extension. The popup keeps the seed phrase in `chrome.storage.local`.
+
+```bash
+cd Wallets/mwallet
+npm install
+npm run build
+```
+
+In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select the `Wallets/mwallet/build` folder. Pin M'Wallet and open it from the toolbar. Rebuild and click Reload on that page after code changes.

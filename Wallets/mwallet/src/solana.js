@@ -1,4 +1,3 @@
-/* global BigInt */
 import { HDKey } from "micro-ed25519-hdkey";
 import { mnemonicToSeedSync } from "@scure/bip39";
 import {
@@ -39,8 +38,8 @@ export function parseSolToLamports(amount) {
   }
   const [whole, fraction = ""] = text.split(".");
   const frac = (fraction + "000000000").slice(0, 9);
-  const lamports = BigInt(whole) * 1000000000n + BigInt(frac);
-  if (lamports <= 0n || lamports > BigInt(Number.MAX_SAFE_INTEGER)) {
+  const lamports = Number(whole) * 1000000000 + Number(frac);
+  if (!Number.isSafeInteger(lamports) || lamports <= 0) {
     throw new Error("Enter a valid amount.");
   }
   return lamports;
@@ -55,7 +54,7 @@ export async function sendSolana({ rpcUrl, phrase, to, lamports }) {
   const connection = new Connection(rpcUrl, "confirmed");
   const from = solanaKeypairFromPhrase(phrase);
   const available = await connection.getBalance(from.publicKey);
-  if (BigInt(available) < lamports + BigInt(FEE_LAMPORTS)) {
+  if (available < lamports + FEE_LAMPORTS) {
     throw new Error("Not enough SOL for this amount and the network fee.");
   }
 
@@ -69,7 +68,7 @@ export async function sendSolana({ rpcUrl, phrase, to, lamports }) {
     SystemProgram.transfer({
       fromPubkey: from.publicKey,
       toPubkey: new PublicKey(to),
-      lamports: Number(lamports),
+      lamports,
     })
   );
 

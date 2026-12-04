@@ -144,7 +144,8 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       setSendError("Enter a valid amount.");
       return;
     }
-    if (value <= 0n) {
+    const amountIsPositive = typeof value === "bigint" ? value > 0n : value > 0;
+    if (!amountIsPositive) {
       setSendError("Enter an amount greater than zero.");
       return;
     }
