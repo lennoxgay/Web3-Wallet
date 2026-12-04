@@ -1,8 +1,12 @@
 ﻿# Web3 Wallet
 
-Small Ethereum wallet UI. It creates or recovers a wallet from a seed phrase, then shows the native balance for Ethereum, Sepolia, Polygon, and Avalanche.
+Small wallet UI. It creates or recovers a wallet from a seed phrase, then shows the native balance for Ethereum, Sepolia, Polygon, Avalanche, and Solana. Solana uses the same phrase, on the standard path m/44'/501'/0'/0'.
 
 The wallet can send the chain's native coin. The seed phrase stays in this browser so it can sign: `chrome.storage.local` in the extension, and `sessionStorage` in the browser. Logout deletes it. Anyone who can open this browser profile can spend the funds, so use a wallet you can afford to lose.
+
+![Wallet screen showing a Solana balance, send form, and token list](docs/wallet.png)
+
+The screen shows the address, the native balance, a send form, and the token list. The chain menu switches between Ethereum, Sepolia, Polygon, Avalanche, Solana, and Solana Devnet.
 
 ## Run the wallet
 

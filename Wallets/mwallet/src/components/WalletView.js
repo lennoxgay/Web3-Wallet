@@ -4,6 +4,13 @@ import { LogoutOutlined } from "@ant-design/icons";
 import { ethers } from "ethers";
 import axios from "axios";
 import { CHAINS_CONFIG } from "../chains";
+import {
+  deriveSolanaAddress,
+  getSolanaBalance,
+  isSolanaAddress,
+  parseSolToLamports,
+  sendSolana,
+} from "../solana";
 
 const API_URL = process.env.REACT_APP_API_URL || "";
 
@@ -37,6 +44,9 @@ function shorten(address) {
 
 function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
   const chain = CHAINS_CONFIG[selectedChain];
+  const isSolana = chain?.family === "solana";
+  const solanaAddress = isSolana && seedPhrase ? deriveSolanaAddress(seedPhrase) : null;
+  const activeAddress = isSolana ? solanaAddress : wallet;
   const [balance, setBalance] = useState("0");
   const [tokens, setTokens] = useState([]);
   const [nfts, setNfts] = useState([]);
@@ -50,7 +60,7 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
   const [txHash, setTxHash] = useState(null);
 
   useEffect(() => {
-    if (!chain) return undefined;
+    if (!chain || !activeAddress) return undefined;
     let cancelled = false;
 
     async function load() {
@@ -59,10 +69,24 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       setWarning(null);
       setTokens([]);
       setNfts([]);
+      setTxHash(null);
+
+      if (isSolana) {
+        try {
+          const lamports = await getSolanaBalance(chain.rpcUrl, activeAddress);
+          if (!cancelled) setBalance(String(lamports));
+        } catch {
+          if (!cancelled) setError("Could not reach Solana.");
+        } finally {
+          if (!cancelled) setFetching(false);
+        }
+
+        return;
+      }
 
       try {
         const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
-        const native = await provider.getBalance(wallet);
+        const native = await provider.getBalance(activeAddress);
         if (!cancelled) setBalance(native.toString());
       } catch {
         if (!cancelled) setError("Could not reach this network.");
@@ -72,7 +96,7 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
 
       try {
         const res = await axios.get(`${API_URL}/getTokens`, {
-          params: { userAddress: wallet, chain: selectedChain },
+          params: { userAddress: activeAddress, chain: selectedChain },
           timeout: 8000,
         });
         if (cancelled) return;
@@ -92,7 +116,7 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
     return () => {
       cancelled = true;
     };
-  }, [wallet, selectedChain, chain]);
+  }, [activeAddress, selectedChain, chain, isSolana]);
 
   function logout() {
     setWallet(null);
@@ -105,13 +129,17 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       setSendError("Sign in with your seed phrase to send.");
       return;
     }
-    if (!ethers.isAddress(to.trim())) {
+    const recipient = to.trim();
+    const validRecipient = isSolana
+      ? isSolanaAddress(recipient)
+      : ethers.isAddress(recipient);
+    if (!validRecipient) {
       setSendError("Enter a valid recipient address.");
       return;
     }
     let value;
     try {
-      value = ethers.parseEther(amount.trim());
+      value = isSolana ? parseSolToLamports(amount) : ethers.parseEther(amount.trim());
     } catch {
       setSendError("Enter a valid amount.");
       return;
@@ -123,21 +151,36 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
 
     setSending(true);
     try {
+      if (isSolana) {
+        const signature = await sendSolana({
+          rpcUrl: chain.rpcUrl,
+          phrase: seedPhrase,
+          to: recipient,
+          lamports: value,
+        });
+        setTxHash(signature);
+        setTo("");
+        setAmount("");
+        const lamports = await getSolanaBalance(chain.rpcUrl, activeAddress);
+        setBalance(String(lamports));
+        return;
+      }
+
       const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
-      const available = await provider.getBalance(wallet);
+      const available = await provider.getBalance(activeAddress);
       if (available < value) {
         setSendError(`Not enough ${chain.ticker} for this amount.`);
         return;
       }
       const signer = ethers.Wallet.fromPhrase(seedPhrase).connect(provider);
       const tx = await signer.sendTransaction({
-        to: ethers.getAddress(to.trim()),
+        to: ethers.getAddress(recipient),
         value,
       });
       setTxHash(tx.hash);
       setTo("");
       setAmount("");
-      const native = await provider.getBalance(wallet);
+      const native = await provider.getBalance(activeAddress);
       setBalance(native.toString());
     } catch (err) {
       setSendError(describeSendError(err));
@@ -152,7 +195,7 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       symbol: chain?.ticker,
       name: chain?.name,
       balance,
-      decimals: 18,
+      decimals: chain?.decimals || 18,
     },
     ...tokens.map((token) => ({
       key: token.tokenAddress || token.symbol,
@@ -165,8 +208,10 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       <div className="logoutButton" onClick={logout}>
         <LogoutOutlined />
       </div>
-      <Tooltip title={wallet}>
-        <div className="walletName">{shorten(wallet)}</div>
+      <Tooltip title={activeAddress || "Sign in with your seed phrase to use Solana."}>
+        <div className="walletName">
+          {activeAddress ? shorten(activeAddress) : "Solana address unavailable"}
+        </div>
       </Tooltip>
       {fetching ? (
         <Spin />
@@ -181,7 +226,7 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
           placeholder="Recipient address"
           value={to}
           onChange={(event) => setTo(event.target.value)}
-          disabled={!seedPhrase || sending}
+          disabled={!seedPhrase || !activeAddress || sending}
         />
       </div>
       <div className="sendRow">
@@ -189,13 +234,13 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
           placeholder={`Amount (${chain?.ticker || ""})`}
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          disabled={!seedPhrase || sending}
+          disabled={!seedPhrase || !activeAddress || sending}
         />
         <Button
           type="primary"
           onClick={sendNative}
           loading={sending}
-          disabled={!seedPhrase}
+          disabled={!seedPhrase || !activeAddress}
         >
           Send
         </Button>
@@ -203,7 +248,11 @@ function WalletView({ wallet, setWallet, seedPhrase, selectedChain }) {
       {!seedPhrase && <p>Sign in with your seed phrase to send.</p>}
       {sendError && <p style={{ color: "red" }}>{sendError}</p>}
       {txHash && (
-        <a href={`${chain.explorerUrl}${txHash}`} target="_blank" rel="noreferrer">
+        <a
+          href={`${chain.explorerUrl}${txHash}${chain.explorerQuery || ""}`}
+          target="_blank"
+          rel="noreferrer"
+        >
           {shorten(txHash)}
         </a>
       )}

@@ -34,6 +34,17 @@ jest.mock("ethers", () => ({
   },
 }));
 
+jest.mock("./solana", () => ({
+  deriveSolanaAddress: () => "So11111111111111111111111111111111111111112",
+  isSolanaAddress: (value) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value),
+  parseSolToLamports: (value) => {
+    if (!/^\d+(\.\d+)?$/.test(value.trim())) throw new Error("bad amount");
+    return 1n;
+  },
+  getSolanaBalance: async () => 0,
+  sendSolana: async () => "5solsignature1111111111111111111111111111111111111111111111111111",
+}));
+
 jest.mock("axios", () => ({
   get: () => Promise.reject(new Error("offline")),
 }));

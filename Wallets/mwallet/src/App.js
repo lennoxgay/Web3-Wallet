@@ -68,7 +68,7 @@ function App() {
           value={selectedChain}
           options={Object.values(CHAINS_CONFIG).map((chain) => ({
             label: chain.name,
-            value: chain.hex,
+            value: chain.id,
           }))}
           className="dropdown"
         />
